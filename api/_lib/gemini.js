@@ -12,7 +12,7 @@ async function callModel(model, body, apiKey, retries = 2) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(8_000), // au-delà, on passe au modèle de secours (la liste doit rester rapide)
     });
     if (res.ok) {
       const data = await res.json();
