@@ -271,6 +271,8 @@ $('#feuille-menu').addEventListener('click', e => {
     if (!visibles().length || !confirm('Vider toute la liste ?')) return;
     visibles().forEach(a => Object.assign(a, { del: true, u: maintenant }));
     sauver();
+  } else if (action === 'importer') {
+    return ouvrirImport();
   } else if (action === 'memoire') {
     return afficherMemoire();
   } else if (action === 'demo') {
@@ -279,6 +281,44 @@ $('#feuille-menu').addEventListener('click', e => {
   }
   $('#feuille-menu').close();
 });
+
+// Import d'une liste existante (copiée depuis Notion, une note…) : tout est rangé et coché, rien à acheter.
+function ouvrirImport() {
+  const f = $('#feuille-partage');
+  $('#partage-contenu').innerHTML = `<h2>📥 Importer une liste</h2>
+    <p class="petit">Colle ta liste (un article par ligne ou séparés par des virgules). Tout sera rangé et coché.</p>
+    <textarea id="import-texte" rows="8" style="width:100%;border-radius:12px;border:1px solid var(--line-strong);background:var(--card);color:var(--text);padding:10px;font:inherit"></textarea>
+    <div class="actions" style="margin-top:12px"><button type="button" class="btn" id="fermer-f">Annuler</button><button type="button" class="btn primaire" id="go-import">Importer</button></div>`;
+  $('#feuille-menu').close(); f.showModal();
+  $('#fermer-f').onclick = () => f.close();
+  $('#go-import').onclick = async () => {
+    const texte = $('#import-texte').value.replace(/^[\s\-*•☐☑✓✔\[\]x]+/gim, '');
+    f.close();
+    const lignes = decouper(texte);
+    const maintenant = Date.now(), nouveauxArticles = [];
+    for (const l of lignes) {
+      if (trouverExistant(articles, l.nom)) continue;
+      const connu = memoire[cle(l.nom)];
+      const a = { id: id(), nom: connu?.nom || l.nom, quantite: '', rayon: connu?.rayon || null, emoji: connu?.emoji || '', coche: true, source: connu ? 'memoire' : 'ia', u: maintenant };
+      articles.push(a); nouveauxArticles.push(a);
+    }
+    sauver({ synchro: false });
+    const aRanger = nouveauxArticles.filter(a => !a.rayon);
+    for (let i = 0; i < aRanger.length; i += 30) {
+      const lot = aRanger.slice(i, i + 30);
+      let rep = null;
+      try { rep = await appelIA(lot.map(a => a.nom)); } catch { /* dictionnaire */ }
+      lot.forEach((a, j) => {
+        const r = rep?.[j] || { nom: a.nom, ...(rangerSansIA(a.nom) || { rayon: 'autre', emoji: '🛒' }) };
+        Object.assign(a, { nom: r.nom || a.nom, rayon: r.rayon, emoji: r.emoji, source: rep ? 'ia' : 'dico', u: Date.now() });
+        if (rep) memoire[cle(a.nom)] = { nom: a.nom, rayon: a.rayon, emoji: a.emoji, source: 'ia' };
+      });
+      sauver({ synchro: false });
+    }
+    sauver();
+    toast(`📥 ${nouveauxArticles.length} article${nouveauxArticles.length > 1 ? 's' : ''} importé${nouveauxArticles.length > 1 ? 's' : ''}`);
+  };
+}
 
 function afficherMemoire() {
   const entrees = Object.values(memoire).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
