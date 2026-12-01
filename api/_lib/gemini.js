@@ -2,7 +2,8 @@
 // GEMINI_API_KEY : clé à créer sur https://aistudio.google.com/apikey (variable Vercel).
 // GEMINI_MODEL (optionnel) : liste de modèles séparés par des virgules, essayés dans l'ordre.
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEFAULT_MODELS = 'gemini-3.8-flash,gemini-flash-lite-latest';
+// Ranger un article est une tâche simple : le modèle léger d'abord (réponse en 1 à 2 s), le plus gros en secours.
+const DEFAULT_MODELS = 'gemini-flash-lite-latest,gemini-3.8-flash';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 

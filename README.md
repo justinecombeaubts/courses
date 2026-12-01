@@ -35,7 +35,7 @@ liste partagée → /api/liste → Supabase (fusion article par article, la modi
 | `index.html`, `styles.css`, `app.js` | L'appli (HTML/CSS/JS sans framework, mobile-first) |
 | `shared/rayons.js` | Les 12 rayons, partagés entre l'appli et le serveur |
 | `shared/logic.js` | Découpage de la saisie, clés, dictionnaire de secours, fusion |
-| `api/ranger.js` | Fonction Vercel : appel Gemini (gemini-3.8-flash, repli flash-lite) |
+| `api/ranger.js` | Fonction Vercel : appel Gemini (gemini-flash-lite, repli gemini-3.8-flash) |
 | `api/liste.js` | Fonction Vercel : liste partagée dans Supabase |
 | `supabase.sql` | La table à créer |
 | `tests/` | 12 tests (`npm test`) |
