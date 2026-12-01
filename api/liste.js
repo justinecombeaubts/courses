@@ -23,7 +23,7 @@ function supabase(path, init = {}) {
 
 async function lire(code) {
   const r = await supabase(`listes?code=eq.${encodeURIComponent(code)}&select=articles`);
-  if (!r.ok) throw new Error(`supabase GET ${r.status}`);
+  if (!r.ok) throw new Error(`supabase GET ${r.status} ${(await r.text()).slice(0, 160)}`);
   const rows = await r.json();
   return rows[0]?.articles || null;
 }

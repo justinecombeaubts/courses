@@ -8,3 +8,7 @@ create table if not exists public.listes (
 
 -- Sécurité : aucune règle publique. Seule la fonction Vercel (clé service_role, côté serveur) lit et écrit.
 alter table public.listes enable row level security;
+
+-- Les nouveaux projets Supabase n'ouvrent plus automatiquement les tables à l'API :
+-- on donne explicitement l'accès au rôle serveur (celui de la clé secrète).
+grant select, insert, update, delete on table public.listes to service_role;
