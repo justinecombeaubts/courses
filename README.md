@@ -54,7 +54,7 @@ liste partagée → /api/liste → Supabase (fusion article par article, la modi
 ## 💻 Lancer en local (PowerShell)
 
 ```powershell
-git clone https://github.com/justinecombeaubts/courses
+git clone https://github.com/noxi-tech-fr/courses-ia
 cd courses
 npm test
 # optionnel : crée un fichier .env.local avec GEMINI_API_KEY=... (et les variables Supabase)
