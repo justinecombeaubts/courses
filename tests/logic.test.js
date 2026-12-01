@@ -45,3 +45,11 @@ test('la fusion garde la version la plus récente de chaque article', () => {
   assert.equal(out.find(i => i.id === '1').coche, true);
   assert.equal(out.find(i => i.id === '2').del, true);
 });
+
+test('retrouve un article existant par son nom ou une partie unique', async () => {
+  const { trouverExistant } = await import('../shared/logic.js');
+  const liste = [{ id: '1', nom: 'Croquettes pour chat' }, { id: '2', nom: 'Lait' }, { id: '3', nom: 'Lait d\'avoine' }];
+  assert.equal(trouverExistant(liste, 'croquettes').id, '1');
+  assert.equal(trouverExistant(liste, 'lait').id, '2');
+  assert.equal(trouverExistant(liste, 'pain'), null);
+});

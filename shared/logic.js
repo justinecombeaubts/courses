@@ -100,3 +100,14 @@ export function fusionner(a = [], b = []) {
   const semaine = Date.now() - 7 * 864e5; // on oublie les suppressions de plus d'une semaine
   return [...parId.values()].filter(it => !it.del || (it.u || 0) > semaine);
 }
+
+/** Cherche un article déjà dans la liste : même nom d'abord, sinon un seul nom qui contient tous les mots dits. */
+export function trouverExistant(articles, nom) {
+  const k = cle(nom);
+  const vivants = articles.filter(a => !a.del);
+  const exact = vivants.find(a => cle(a.nom) === k);
+  if (exact) return exact;
+  const mots = k.split(' ');
+  const proches = vivants.filter(a => { const m = cle(a.nom).split(' '); return mots.every(x => m.includes(x)); });
+  return proches.length === 1 ? proches[0] : null;
+}

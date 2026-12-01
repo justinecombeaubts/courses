@@ -3,7 +3,7 @@
 // 2. Les articles inconnus partent en un seul appel à l'IA, qui choisit rayon + emoji.
 // 3. Tu peux corriger : l'appli retient ta correction pour la prochaine fois.
 import { RAYONS, rayonById } from './shared/rayons.js';
-import { decouper, cle, rangerSansIA, fusionner } from './shared/logic.js';
+import { decouper, cle, rangerSansIA, fusionner, trouverExistant } from './shared/logic.js';
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -42,17 +42,17 @@ function ligneArticle(a) {
       <div class="nom">${echapper(a.nom)}</div>
       <div class="meta">${a.quantite ? `<span>${echapper(a.quantite)}</span>` : ''}${attente ? '<span>l\'IA cherche le rayon…</span>' : txt ? `<span class="badge ${cls}">${txt}</span>` : ''}</div>
     </div>
-    <button class="coche" type="button" data-toggle aria-label="${a.coche ? 'Décocher' : 'Cocher'} ${echapper(a.nom)}" aria-pressed="${a.coche}">✓</button>
+    <button class="coche" type="button" data-toggle aria-label="${a.coche ? 'Remettre à acheter' : 'Pris'} ${echapper(a.nom)}" aria-pressed="${a.coche}">✓</button>
   </div>`;
 }
 
 function afficher() {
   const liste = visibles();
-  const total = liste.length, faits = liste.filter(a => a.coche).length;
+  const total = liste.length, aAcheter = liste.filter(a => !a.coche).length;
   $('#resume').textContent = total
-    ? `${total - faits} à prendre · ${faits} dans le panier`
+    ? `${aAcheter} à acheter · ${total} articles dans ta liste`
     : 'Ta liste est vide.';
-  $('#barre-remplie').style.width = total ? `${(faits / total) * 100}%` : '0';
+  $('#barre-remplie').style.width = total ? `${((total - aAcheter) / total) * 100}%` : '0';
   $('#vide').hidden = total > 0;
 
   const groupes = [];
@@ -64,7 +64,7 @@ function afficher() {
     if (!items.length) continue;
     const reste = items.filter(a => !a.coche).length;
     groupes.push(`<section class="rayon${reste ? '' : ' fini'}" data-rayon="${r.id}">
-      <div class="rayon-titre">${r.emoji} <span>${r.nom}</span><span class="compte">${reste ? reste : '✓ fini'}</span></div>
+      <div class="rayon-titre">${r.emoji} <span>${r.nom}</span><span class="compte">${reste ? `${reste} à acheter` : ''}</span></div>
       ${items.map(ligneArticle).join('')}
     </section>`);
   }
@@ -106,8 +106,12 @@ async function ajouter(texte) {
 
   for (const s of saisis) {
     const k = cle(s.nom);
-    const existant = visibles().find(a => cle(a.nom) === k && !a.coche);
-    if (existant) { dejaLa++; if (s.quantite) { existant.quantite = s.quantite; existant.u = maintenant; } continue; }
+    const existant = trouverExistant(articles, s.nom);
+    if (existant) {
+      dejaLa++; existant.coche = false; existant.u = maintenant;
+      if (s.quantite) existant.quantite = s.quantite;
+      nouveaux.add(existant.id); continue;
+    }
     const connu = memoire[k];
     const a = { id: id(), nom: connu?.nom || s.nom, quantite: s.quantite, rayon: connu?.rayon || null, emoji: connu?.emoji || '', coche: false, source: connu ? 'memoire' : 'ia', u: maintenant };
     if (connu) deMemoire++; else aRanger.push(a);
@@ -134,7 +138,7 @@ async function ajouter(texte) {
   if (parIA) morceaux.push(`✨ ${parIA} rangé${parIA > 1 ? 's' : ''} par l'IA`);
   if (deMemoire) morceaux.push(`🧠 ${deMemoire} de mémoire`);
   if (horsLigne) morceaux.push(`📖 ${horsLigne} sans IA (hors ligne)`);
-  if (dejaLa) morceaux.push(`${dejaLa} déjà dans la liste`);
+  if (dejaLa) morceaux.push(`🔁 ${dejaLa} remis à acheter`);
   if (morceaux.length) toast(morceaux.join(' · '));
 }
 
@@ -206,25 +210,37 @@ if (Reco) {
   const micro = $('#btn-micro');
   micro.hidden = false;
   let reco = null;
-  micro.addEventListener('click', () => {
-    if (reco) { reco.stop(); return; }
+  // La dictée continue tant que tu n'appuies pas de nouveau sur 🎤 (ou sur ＋).
+  let ecoute = false, deja = '';
+  const arreter = () => { if (!reco) return; ecoute = false; reco.stop(); };
+  const demarrer = () => {
     reco = new Reco();
-    reco.lang = 'fr-FR'; reco.interimResults = true; reco.continuous = false;
-    let final = '';
-    reco.onstart = () => { micro.classList.add('ecoute'); $('#champ').placeholder = 'Je t\'écoute…'; };
+    reco.lang = 'fr-FR'; reco.interimResults = true; reco.continuous = true;
+    let session = '';
     reco.onresult = e => {
-      let provisoire = '';
-      for (const r of e.results) (r.isFinal ? (final = r[0].transcript) : (provisoire += r[0].transcript));
-      $('#champ').value = final || provisoire;
+      let fin = '', prov = '';
+      for (const r of e.results) (r.isFinal ? (fin += ' ' + r[0].transcript) : (prov += ' ' + r[0].transcript));
+      session = fin;
+      $('#champ').value = (deja + fin + prov).trim();
     };
-    reco.onerror = e => { if (e.error === 'not-allowed') toast('🎤 Autorise le micro dans les réglages du navigateur.'); };
+    reco.onerror = e => { if (e.error === 'not-allowed') { ecoute = false; toast('🎤 Autorise le micro dans les réglages du navigateur.'); } };
     reco.onend = () => {
+      deja += session;
+      if (ecoute) { try { reco.start(); return; } catch { /* on arrête */ } } // le navigateur coupe après un silence : on relance
       micro.classList.remove('ecoute'); $('#champ').placeholder = 'Lait, pâtes, litière…'; reco = null;
       const texte = $('#champ').value.trim();
+      deja = '';
       if (texte) { $('#champ').value = ''; ajouter(texte); }
     };
     reco.start();
+  };
+  micro.addEventListener('click', () => {
+    if (ecoute) return arreter();
+    ecoute = true; deja = '';
+    micro.classList.add('ecoute'); $('#champ').placeholder = 'Je t\'écoute… appuie sur 🎤 pour finir';
+    demarrer();
   });
+  $('#saisie').addEventListener('submit', e => { if (ecoute) { e.stopImmediatePropagation(); e.preventDefault(); arreter(); } }, true);
 }
 
 // ---------- options ----------
@@ -235,8 +251,8 @@ $('#feuille-menu').addEventListener('click', e => {
   const maintenant = Date.now();
   if (action === 'vider-coches') {
     const n = visibles().filter(a => a.coche).length;
-    visibles().filter(a => a.coche).forEach(a => Object.assign(a, { del: true, u: maintenant }));
-    sauver(); toast(n ? `🧺 ${n} article${n > 1 ? 's' : ''} retiré${n > 1 ? 's' : ''}` : 'Aucun article coché');
+    visibles().filter(a => !a.coche).forEach(a => Object.assign(a, { coche: true, u: maintenant }));
+    sauver(); toast('🧺 Tout est coché : rien à acheter');
   } else if (action === 'tout-vider') {
     if (!visibles().length || !confirm('Vider toute la liste ?')) return;
     visibles().forEach(a => Object.assign(a, { del: true, u: maintenant }));
@@ -384,7 +400,7 @@ if (DEMO) {
       ['Café', '', 'epicerie-sucree', '☕', 'memoire'], ['Croquettes pour chat', '', 'animaux', '🐱', 'toi'],
       ['Litière', '', 'animaux', '🪣', 'ia'], ['Papier toilette', '', 'hygiene', '🧻', 'ia'],
     ];
-    articles = exemple.map(([nom, quantite, rayon, emoji, source], i) => ({ id: `demo${i}`, nom, quantite, rayon, emoji, source, coche: i === 1 || i === 6, u: Date.now() }));
+    articles = exemple.map(([nom, quantite, rayon, emoji, source], i) => ({ id: `demo${i}`, nom, quantite, rayon, emoji, source, coche: ![0, 3, 5, 7, 8].includes(i), u: Date.now() }));
     for (const a of articles) memoire[cle(a.nom)] = { nom: a.nom, rayon: a.rayon, emoji: a.emoji, source: a.source === 'toi' ? 'toi' : 'ia' };
     sauver({ synchro: false });
   }

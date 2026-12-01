@@ -90,8 +90,8 @@ main { max-width: 640px; margin: 0 auto; padding: 4px 16px 0; }
   background: transparent; display: grid; place-items: center; font-size: 15px; color: transparent;
 }
 .article.ok .coche { background: var(--orange); border-color: var(--orange); color: #241400; }
-.article.ok .nom { text-decoration: line-through; color: var(--muted); }
-.article.ok .emoji { filter: grayscale(.8); opacity: .6; }
+.article.ok .nom { color: var(--muted); font-weight: 500; }
+.article.ok .emoji { filter: grayscale(.7); opacity: .55; }
 .article.attente .emoji { animation: pulse 1s ease-in-out infinite; }
 .article.nouveau { animation: arrivee .6s ease; }
 
