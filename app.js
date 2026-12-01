@@ -47,7 +47,7 @@ function ligneArticle(a) {
 }
 
 function afficher() {
-  const liste = visibles();
+  let liste = visibles();
   const total = liste.length, aAcheter = liste.filter(a => !a.coche).length;
   $('#resume').textContent = total
     ? `${aAcheter} à acheter · ${total} articles dans ta liste`
@@ -55,7 +55,14 @@ function afficher() {
   $('#barre-remplie').style.width = total ? `${((total - aAcheter) / total) * 100}%` : '0';
   $('#vide').hidden = total > 0;
 
+  const filtre = lireLocal('filtre', false);
+  $('#btn-filtre').classList.toggle('actif', filtre);
+  $('#btn-filtre').setAttribute('aria-pressed', filtre);
   const groupes = [];
+  if (filtre) {
+    liste = liste.filter(a => !a.coche);
+    if (total && !liste.length) groupes.push('<p class="vide">🎉 <strong>Rien à acheter.</strong><br>Touche « À acheter » pour revoir toute la liste.</p>');
+  }
   const enCours = liste.filter(a => !a.rayon);
   if (enCours.length) groupes.push(`<section class="rayon en-cours"><div class="rayon-titre">✨ <span>Rangement en cours…</span></div>${enCours.map(ligneArticle).join('')}</section>`);
   for (const r of RAYONS) {
@@ -375,6 +382,7 @@ function ouvrirPartage() {
   if (!f.open) f.showModal();
 }
 $('#btn-partage').addEventListener('click', ouvrirPartage);
+$('#btn-filtre').addEventListener('click', () => { ecrireLocal('filtre', !lireLocal('filtre', false)); afficher(); });
 
 async function envoyerLien(code) {
   const url = lienPartage(code);

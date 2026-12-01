@@ -166,3 +166,4 @@ main { max-width: 640px; margin: 0 auto; padding: 4px 16px 0; }
 .memoire-liste li span:last-child { margin-left: auto; color: var(--muted); font-size: 12px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 400px) { h1 { font-size: 26px; } .chip { padding: 7px 9px; font-size: 13px; } }
