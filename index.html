@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Courses</title>
+  <meta name="description" content="Ta liste de courses rangée toute seule : l'IA place chaque article dans son rayon, avec un emoji.">
+  <meta name="theme-color" content="#130d1c">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <h1>Cour<span>ses</span></h1>
+      <div class="top-actions">
+        <button id="btn-partage" class="chip" type="button" aria-label="Partager la liste">🔗 <span id="partage-label">Partager</span></button>
+        <button id="btn-menu" class="icon-btn" type="button" aria-label="Plus d'options">⋯</button>
+      </div>
+    </div>
+    <p id="resume" class="resume">Ta liste est vide.</p>
+    <div class="barre"><div id="barre-remplie"></div></div>
+    <p id="bandeau-demo" class="bandeau" hidden>Mode démo : le rangement est simulé sans IA, rien n'est envoyé.</p>
+  </header>
+
+  <main id="liste" aria-live="polite"></main>
+
+  <section id="vide" class="vide" hidden>
+    <div class="vide-emoji">🛒</div>
+    <p><strong>Ajoute ce qu'il te faut.</strong><br>Tape ou dicte « du lait, des pâtes et de la litière » : chaque article file dans son rayon.</p>
+  </section>
+
+  <form id="saisie" class="saisie" autocomplete="off">
+    <input id="champ" name="texte" type="text" placeholder="Lait, pâtes, litière…" enterkeyhint="done" aria-label="Ajouter des articles">
+    <button id="btn-micro" class="rond micro" type="button" aria-label="Dicter la liste" hidden>🎤</button>
+    <button class="rond plus" type="submit" aria-label="Ajouter">＋</button>
+  </form>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- Feuille : modifier un article -->
+  <dialog id="feuille-article" class="feuille">
+    <form method="dialog" id="form-article">
+      <h2>Modifier l'article</h2>
+      <div class="ligne">
+        <label class="champ-emoji">Emoji<input id="ed-emoji" maxlength="8"></label>
+        <label class="grow">Nom<input id="ed-nom" maxlength="60" required></label>
+      </div>
+      <label>Quantité<input id="ed-qte" maxlength="30" placeholder="ex. 2, 1 kg, 3 paquets"></label>
+      <p class="petit">Rayon <span class="aide">(l'appli retiendra ton choix pour la prochaine fois)</span></p>
+      <div id="ed-rayons" class="grille-rayons"></div>
+      <div class="actions">
+        <button type="button" id="ed-suppr" class="btn danger">Supprimer</button>
+        <button type="button" id="ed-annuler" class="btn">Annuler</button>
+        <button type="submit" class="btn primaire">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Feuille : partage -->
+  <dialog id="feuille-partage" class="feuille">
+    <div id="partage-contenu"></div>
+  </dialog>
+
+  <!-- Feuille : options -->
+  <dialog id="feuille-menu" class="feuille">
+    <h2>Options</h2>
+    <button type="button" class="btn large" data-action="vider-coches">🧺 Retirer les articles cochés</button>
+    <button type="button" class="btn large" data-action="tout-vider">🗑️ Vider toute la liste</button>
+    <button type="button" class="btn large" data-action="memoire">🧠 Ce que l'appli a appris</button>
+    <button type="button" class="btn large" data-action="demo">🎬 Ouvrir le mode démo</button>
+    <p class="petit apropos">Le code découpe et se souvient, l'IA range, toi tu valides.<br>Projet du défi « 10 jours, 10 projets IA » · Jour 6</p>
+    <button type="button" class="btn" data-action="fermer">Fermer</button>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

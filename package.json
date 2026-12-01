@@ -1,0 +1,12 @@
+{
+  "name": "courses",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Liste de courses où l'IA range chaque article dans son rayon, avec un emoji adapté.",
+  "scripts": {
+    "dev": "node dev/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": { "node": ">=20" }
+}
