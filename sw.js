@@ -1,5 +1,5 @@
 /* Courses : service worker. L'appli s'ouvre même sans réseau (dans un magasin au sous-sol, par exemple). */
-const CACHE = 'courses-v2';
+const CACHE = 'courses-v3';
 const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/shared/rayons.js', '/shared/logic.js',
   '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 

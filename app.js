@@ -97,12 +97,24 @@ async function appelIA(noms) {
   return (await res.json()).articles;
 }
 
+// Sans virgule et avec plusieurs mots (souvent une dictée), c'est l'IA qui découpe et range en un seul appel.
+async function decouperTexte(texte) {
+  const local = decouper(texte);
+  if (DEMO || /[,;\n]/.test(texte) || texte.trim().split(/\s+/).length < 3) return local;
+  try {
+    const res = await fetch('/api/decouper', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texte }) });
+    if (!res.ok) throw new Error(res.status);
+    const { articles } = await res.json();
+    return articles.length ? articles.map(a => ({ ...a, deja: true })) : local;
+  } catch { return local; }
+}
+
 async function ajouter(texte) {
-  const saisis = decouper(texte);
+  const saisis = await decouperTexte(texte);
   if (!saisis.length) return;
   const maintenant = Date.now();
   const aRanger = [];
-  let dejaLa = 0, deMemoire = 0;
+  let dejaLa = 0, deMemoire = 0, parIA = 0;
 
   for (const s of saisis) {
     const k = cle(s.nom);
@@ -114,12 +126,14 @@ async function ajouter(texte) {
     }
     const connu = memoire[k];
     const a = { id: id(), nom: connu?.nom || s.nom, quantite: s.quantite, rayon: connu?.rayon || null, emoji: connu?.emoji || '', coche: false, source: connu ? 'memoire' : 'ia', u: maintenant };
-    if (connu) deMemoire++; else aRanger.push(a);
+    if (connu) deMemoire++;
+    else if (s.deja) Object.assign(a, { rayon: s.rayon, emoji: s.emoji, nom: s.nom }), memoire[k] = { nom: s.nom, rayon: s.rayon, emoji: s.emoji, source: 'ia' }, parIA++;
+    else aRanger.push(a);
     articles.push(a); nouveaux.add(a.id);
   }
   sauver({ synchro: !aRanger.length });
 
-  let parIA = 0, horsLigne = 0;
+  let horsLigne = 0;
   if (aRanger.length) {
     let reponses = null;
     try { reponses = await appelIA(aRanger.map(a => a.nom)); } catch (e) { console.warn(e); }
@@ -215,7 +229,7 @@ if (Reco) {
   const arreter = () => { if (!reco) return; ecoute = false; reco.stop(); };
   const demarrer = () => {
     reco = new Reco();
-    reco.lang = 'fr-FR'; reco.interimResults = true; reco.continuous = true;
+    reco.lang = 'fr-FR'; reco.interimResults = true; reco.continuous = false;
     let session = '';
     reco.onresult = e => {
       let fin = '', prov = '';
@@ -223,10 +237,10 @@ if (Reco) {
       session = fin;
       $('#champ').value = (deja + fin + prov).trim();
     };
-    reco.onerror = e => { if (e.error === 'not-allowed') { ecoute = false; toast('🎤 Autorise le micro dans les réglages du navigateur.'); } };
+    reco.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { ecoute = false; toast('🎤 Autorise le micro dans les réglages du navigateur.'); } };
     reco.onend = () => {
       deja += session;
-      if (ecoute) { try { reco.start(); return; } catch { /* on arrête */ } } // le navigateur coupe après un silence : on relance
+      if (ecoute) { try { demarrer(); return; } catch { /* on arrête */ } } // le navigateur coupe après chaque phrase : on relance une écoute neuve
       micro.classList.remove('ecoute'); $('#champ').placeholder = 'Lait, pâtes, litière…'; reco = null;
       const texte = $('#champ').value.trim();
       deja = '';
