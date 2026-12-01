@@ -1,17 +1,22 @@
 // Liste partagée à deux : stockée dans Supabase (table « listes », voir supabase.sql).
 // Chaque téléphone envoie sa version, le serveur fusionne article par article (la modif la plus récente gagne).
 // Variables Vercel : SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY (jamais envoyée au navigateur).
+// La clé peut être une clé secrète récente (sb_secret_…) ou l'ancienne clé service_role (JWT).
 import { readBody, tropDeRequetes } from './_lib/http.js';
 import { fusionner } from '../shared/logic.js';
 
 const CODE_OK = /^[A-Z]{3,10}-\d{4}$/;
 const MAX_ARTICLES = 300;
 
+const cleServeur = () => (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '').trim();
+
 function supabase(path, init = {}) {
-  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.SUPABASE_URL.trim(), key = cleServeur();
+  // une clé sb_secret_ n'est pas un JWT : elle passe seulement dans l'en-tête apikey
+  const auth = key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {};
   return fetch(`${url.replace(/\/$/, '')}/rest/v1/${path}`, {
     ...init,
-    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
+    headers: { apikey: key, ...auth, 'Content-Type': 'application/json', ...(init.headers || {}) },
     signal: AbortSignal.timeout(10_000),
   });
 }
@@ -31,7 +36,7 @@ const propre = it => ({
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return res.status(503).json({ error: 'not_configured' });
+  if (!process.env.SUPABASE_URL || !cleServeur()) return res.status(503).json({ error: 'not_configured' });
   if (tropDeRequetes(req, 120)) return res.status(429).json({ error: 'rate' });
 
   const body = req.method === 'PUT' ? readBody(req) : {};

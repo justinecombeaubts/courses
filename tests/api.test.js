@@ -44,3 +44,20 @@ test('refuse une liste trop longue', async () => {
   await handler(req({ noms: Array(31).fill('x') }), res);
   assert.equal(res.code, 400);
 });
+
+test('partage : une clé sb_secret_ passe dans apikey, sans Bearer', async () => {
+  const { default: liste } = await import('../api/liste.js');
+  process.env.SUPABASE_URL = 'https://exemple.supabase.co/';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_test';
+  const vrai = globalThis.fetch; const appels = [];
+  globalThis.fetch = async (url, init) => { appels.push({ url, headers: init.headers }); return new Response('[{"articles":[{"id":"a","nom":"Lait","u":1}]}]', { status: 200 }); };
+  try {
+    const res = fauxRes();
+    await liste({ method: 'GET', query: { code: 'POMME-1234' }, headers: { 'x-forwarded-for': '9.9.9.9' } }, res);
+    assert.equal(res.code, 200);
+    assert.equal(res.body.articles[0].nom, 'Lait');
+    assert.equal(appels[0].headers.apikey, 'sb_secret_test');
+    assert.equal(appels[0].headers.Authorization, undefined);
+    assert.ok(appels[0].url.startsWith('https://exemple.supabase.co/rest/v1/listes?code=eq.POMME-1234'));
+  } finally { globalThis.fetch = vrai; delete process.env.SUPABASE_URL; delete process.env.SUPABASE_SERVICE_ROLE_KEY; }
+});

@@ -38,7 +38,7 @@ liste partagée → /api/liste → Supabase (fusion article par article, la modi
 | `api/ranger.js` | Fonction Vercel : appel Gemini (gemini-3.8-flash, repli flash-lite) |
 | `api/liste.js` | Fonction Vercel : liste partagée dans Supabase |
 | `supabase.sql` | La table à créer |
-| `tests/` | 11 tests (`npm test`) |
+| `tests/` | 12 tests (`npm test`) |
 
 ## 🚀 Déployer (pas à pas, sous Windows)
 
@@ -47,7 +47,7 @@ liste partagée → /api/liste → Supabase (fusion article par article, la modi
 3. **Partage à deux (Supabase)** :
    - crée un projet sur https://supabase.com/dashboard ;
    - SQL Editor > New query, colle le contenu de `supabase.sql`, puis « Run » ;
-   - Project Settings > API : copie l'URL du projet et la clé `service_role` ;
+   - Project Settings > API : copie l'URL du projet et la clé secrète `sb_secret_…` (ou l'ancienne clé `service_role`) ;
    - dans Vercel, ajoute `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`.
 4. Deployments > « Redeploy » pour prendre en compte les variables.
 
