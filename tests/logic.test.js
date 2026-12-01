@@ -53,3 +53,11 @@ test('retrouve un article existant par son nom ou une partie unique', async () =
   assert.equal(trouverExistant(liste, 'lait').id, '2');
   assert.equal(trouverExistant(liste, 'pain'), null);
 });
+
+test('lit un export Notion avec cases et emojis', async () => {
+  const { lireImport } = await import('../shared/logic.js');
+  const r = lireImport('🛒 Courses\n\n- [ ]  Pain 🍞\n- [x]  Carotte🥕\n- [x]  Farine\n- [ ]  \n⚠️ Piles AA');
+  assert.deepEqual(r, [
+    { nom: 'Pain', coche: false, emoji: '🍞' }, { nom: 'Carotte', coche: true, emoji: '🥕' }, { nom: 'Farine', coche: true, emoji: '' },
+  ]);
+});

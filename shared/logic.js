@@ -111,3 +111,22 @@ export function trouverExistant(articles, nom) {
   const proches = vivants.filter(a => { const m = cle(a.nom).split(' '); return mots.every(x => m.includes(x)); });
   return proches.length === 1 ? proches[0] : null;
 }
+
+/** Lit une liste exportée (Notion, Markdown) : « - [ ] Pain 🍞 » → à acheter, « - [x] » → déjà pris. Garde l'emoji choisi. */
+export function lireImport(texte) {
+  const lignes = String(texte || '').split(/\r?\n/);
+  const aCases = lignes.some(l => /^\s*[-*]?\s*\[[ xX]\]/.test(l));
+  if (!aCases) return decouper(texte).map(a => ({ nom: a.nom, coche: true, emoji: '' }));
+  const sortie = [];
+  for (const l of lignes) {
+    const m = l.match(/^\s*[-*]?\s*\[([ xX])\]\s*(.*)$/);
+    if (!m) continue;
+    let reste = m[2].trim();
+    const em = reste.match(/(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s*$/u);
+    const emoji = em ? em[1] : '';
+    if (em) reste = reste.slice(0, em.index).trim();
+    if (reste.length < 2) continue;
+    sortie.push({ nom: reste.charAt(0).toUpperCase() + reste.slice(1, 60), coche: m[1] !== ' ', emoji });
+  }
+  return sortie;
+}

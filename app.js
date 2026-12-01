@@ -3,7 +3,7 @@
 // 2. Les articles inconnus partent en un seul appel à l'IA, qui choisit rayon + emoji.
 // 3. Tu peux corriger : l'appli retient ta correction pour la prochaine fois.
 import { RAYONS, rayonById } from './shared/rayons.js';
-import { decouper, cle, rangerSansIA, fusionner, trouverExistant } from './shared/logic.js';
+import { decouper, cle, rangerSansIA, fusionner, trouverExistant, lireImport } from './shared/logic.js';
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -286,20 +286,23 @@ $('#feuille-menu').addEventListener('click', e => {
 function ouvrirImport() {
   const f = $('#feuille-partage');
   $('#partage-contenu').innerHTML = `<h2>📥 Importer une liste</h2>
-    <p class="petit">Colle ta liste (un article par ligne ou séparés par des virgules). Tout sera rangé et coché.</p>
+    <p class="petit">Colle ta liste ou choisis un fichier exporté de Notion (.md). Les cases ☐ deviennent « à acheter ».</p>
+    <input type="file" id="import-fichier" accept=".md,.txt,text/*" style="margin-bottom:10px;color:var(--muted)">
     <textarea id="import-texte" rows="8" style="width:100%;border-radius:12px;border:1px solid var(--line-strong);background:var(--card);color:var(--text);padding:10px;font:inherit"></textarea>
     <div class="actions" style="margin-top:12px"><button type="button" class="btn" id="fermer-f">Annuler</button><button type="button" class="btn primaire" id="go-import">Importer</button></div>`;
   $('#feuille-menu').close(); f.showModal();
   $('#fermer-f').onclick = () => f.close();
+  $('#import-fichier').onchange = async e => { const fi = e.target.files[0]; if (fi) $('#import-texte').value = await fi.text(); };
   $('#go-import').onclick = async () => {
-    const texte = $('#import-texte').value.replace(/^[\s\-*•☐☑✓✔\[\]x]+/gim, '');
+    const texte = $('#import-texte').value;
     f.close();
-    const lignes = decouper(texte);
+    const lignes = lireImport(texte);
     const maintenant = Date.now(), nouveauxArticles = [];
     for (const l of lignes) {
-      if (trouverExistant(articles, l.nom)) continue;
+      const deja = articles.find(a => !a.del && cle(a.nom) === cle(l.nom));
+      if (deja) { if (!l.coche) Object.assign(deja, { coche: false, u: maintenant }); continue; }
       const connu = memoire[cle(l.nom)];
-      const a = { id: id(), nom: connu?.nom || l.nom, quantite: '', rayon: connu?.rayon || null, emoji: connu?.emoji || '', coche: true, source: connu ? 'memoire' : 'ia', u: maintenant };
+      const a = { id: id(), nom: connu?.nom || l.nom, quantite: '', rayon: connu?.rayon || null, emoji: l.emoji || connu?.emoji || '', choisi: l.emoji, coche: l.coche, source: connu ? 'memoire' : 'ia', u: maintenant };
       articles.push(a); nouveauxArticles.push(a);
     }
     sauver({ synchro: false });
@@ -310,7 +313,7 @@ function ouvrirImport() {
       try { rep = await appelIA(lot.map(a => a.nom)); } catch { /* dictionnaire */ }
       lot.forEach((a, j) => {
         const r = rep?.[j] || { nom: a.nom, ...(rangerSansIA(a.nom) || { rayon: 'autre', emoji: '🛒' }) };
-        Object.assign(a, { nom: r.nom || a.nom, rayon: r.rayon, emoji: r.emoji, source: rep ? 'ia' : 'dico', u: Date.now() });
+        Object.assign(a, { nom: r.nom || a.nom, rayon: r.rayon, emoji: a.choisi || r.emoji, source: rep ? 'ia' : 'dico', u: Date.now() }); delete a.choisi;
         if (rep) memoire[cle(a.nom)] = { nom: a.nom, rayon: a.rayon, emoji: a.emoji, source: 'ia' };
       });
       sauver({ synchro: false });
